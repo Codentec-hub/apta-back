@@ -104,6 +104,8 @@ model Cliente {
   uf            String? @db.Char(2)
   grupoEmpresas String? @map("grupo_empresas")
   honorario     Float?
+  // Dia do mês em que vence o honorário (vazio = padrão do financeiro).
+  honorarioDiaVencimento Int? @map("honorario_dia_vencimento")
 
   // Dados fiscais (preenchidos pela consulta do CNPJ e completados à mão).
   dataAbertura        DateTime? @map("data_abertura") @db.Date
@@ -819,16 +821,95 @@ model LancamentoFinanceiro {
   id          String         @id @default(uuid())
   tipo        TipoLancamento
   descricao   String
-  categoria   String? // Ex.: "Salários", "Honorários", "Impostos", "Aluguel"
+  // Texto livre antigo; a categoria de verdade é `categoriaFinanceira`.
+  categoria   String?
   valor       Float
   vencimento  DateTime
+  // Data da baixa (pagamento/recebimento). Nulo = em aberto.
   liquidadoEm DateTime?      @map("liquidado_em")
   createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at")
 
-  clienteId String?  @map("cliente_id")
-  cliente   Cliente? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  // "AAAA-MM" do fato gerador (base da DRE); vazio = mês do vencimento.
+  competencia        String?
+  // Para quem paga / de quem recebe quando não é um cliente.
+  fornecedor         String?
+  documento          String? // nº da nota, boleto, contrato
+  observacoes        String?
+  // Valor efetivamente pago/recebido (com juros, multa ou desconto).
+  valorPago          Float?    @map("valor_pago")
+  formaPagamento     String?   @map("forma_pagamento")
+  canceladoEm        DateTime? @map("cancelado_em")
+  motivoCancelamento String?   @map("motivo_cancelamento")
+  // MANUAL | HONORARIO
+  origem             String    @default("MANUAL")
+  // Parcelas ou repetição mensal criadas juntas.
+  grupoId            String?   @map("grupo_id")
+  parcela            Int?
+  totalParcelas      Int?      @map("total_parcelas")
+  // "<clienteId>:<AAAA-MM>": impede gerar o mesmo honorário duas vezes.
+  chaveHonorario     String?   @unique @map("chave_honorario")
 
+  clienteId   String?               @map("cliente_id")
+  cliente     Cliente?              @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  categoriaId String?               @map("categoria_id")
+  categoriaFinanceira CategoriaFinanceira? @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  contaId     String?               @map("conta_id")
+  conta       ContaFinanceira?      @relation(fields: [contaId], references: [id], onDelete: SetNull)
+
+  @@index([tipo, vencimento])
+  @@index([competencia])
+  @@index([clienteId])
+  @@index([grupoId])
   @@map("lancamentos_financeiros")
+}
+
+// Plano de contas simples do escritório; `grupoDre` posiciona a categoria
+// na DRE (ver financeiro/categorias.ts).
+model CategoriaFinanceira {
+  id        String         @id @default(uuid())
+  nome      String
+  tipo      TipoLancamento
+  grupoDre  String         @map("grupo_dre")
+  ativa     Boolean        @default(true)
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  lancamentos LancamentoFinanceiro[]
+
+  @@unique([tipo, nome])
+  @@map("categorias_financeiras")
+}
+
+// Conta bancária, caixa ou carteira do escritório.
+model ContaFinanceira {
+  id             String    @id @default(uuid())
+  nome           String    @unique
+  tipo           String    @default("banco") // banco | caixa | outro
+  saldoInicial   Float     @default(0) @map("saldo_inicial")
+  // A partir de quando o saldo inicial vale (baixas antes disso não contam).
+  saldoInicialEm DateTime? @map("saldo_inicial_em") @db.Date
+  ativa          Boolean   @default(true)
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  lancamentos LancamentoFinanceiro[]
+
+  @@map("contas_financeiras")
+}
+
+// Parâmetros do financeiro (linha única, id = 1).
+model ConfiguracaoFinanceiro {
+  id                   Int      @id @default(1)
+  // Todo mês, no dia `diaGeracao`, cria as cobranças de honorário do mês.
+  gerarHonorariosAuto  Boolean  @default(false) @map("gerar_honorarios_auto")
+  diaGeracao           Int      @default(1) @map("dia_geracao")
+  diaVencimentoPadrao  Int      @default(10) @map("dia_vencimento_padrao")
+  // {competencia} vira "11/2026".
+  descricaoHonorario   String   @default("Honorários contábeis {competencia}") @map("descricao_honorario")
+  categoriaHonorarioId String?  @map("categoria_honorario_id")
+  contaPadraoId        String?  @map("conta_padrao_id")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@map("configuracao_financeiro")
 }
 
 // ---------------------------------------------------------------------------

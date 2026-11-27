@@ -47,6 +47,7 @@ const camposEmpresa = {
     .or(z.literal("").transform(() => null)),
   grupoEmpresas: z.string().trim().optional().nullable(),
   honorario: z.coerce.number().min(0).optional().nullable(),
+  honorarioDiaVencimento: z.coerce.number().int().min(1).max(31).optional().nullable(),
   dataAbertura: z.coerce.date().optional().nullable(),
   situacaoCadastral: z.string().trim().optional().nullable(),
   cnaePrincipal: z.string().trim().optional().nullable(),

@@ -35,6 +35,7 @@ import { agendarSaudeFiscal } from "./saude-fiscal/agendamento.js";
 import { agendarPreenchimentoClientes } from "./clientes/completar.js";
 import { saudeFiscalPublicoRouter, saudeFiscalRouter } from "./routes/saude-fiscal.js";
 import { agendarAlertasNaoLida } from "./obrigacoes/alerta-nao-lida.js";
+import { agendarHonorarios } from "./financeiro/honorarios.js";
 import { conversasRouter } from "./routes/conversas.js";
 import { agentesRouter } from "./routes/agentes.js";
 import { eventosRouter } from "./eventos.js";
@@ -120,6 +121,7 @@ app.listen(port, () => {
   console.log(`API do Sistema Apta rodando na porta ${port}`);
   agendarGeracaoAutomatica();
   agendarAlertasNaoLida();
+  agendarHonorarios();
   agendarSieg();
   agendarLimpezaAuditoria(prismaBase);
   void carregarEscritorio();

@@ -41,6 +41,9 @@ export const MODULO_DO_MODELO: Record<string, string> = {
   BloqueioAgenda: "agenda",
   ConfiguracaoLeads: "configurações",
   CampanhaLead: "leads",
+  CategoriaFinanceira: "financeiro",
+  ContaFinanceira: "financeiro",
+  ConfiguracaoFinanceiro: "configurações",
 };
 
 const NOME_DO_MODELO: Record<string, string> = {
@@ -79,6 +82,9 @@ const NOME_DO_MODELO: Record<string, string> = {
   BloqueioAgenda: "Bloqueio da agenda",
   ConfiguracaoLeads: "Configuração de leads",
   CampanhaLead: "Campanha de leads",
+  CategoriaFinanceira: "Categoria financeira",
+  ContaFinanceira: "Conta bancária",
+  ConfiguracaoFinanceiro: "Configuração do financeiro",
 };
 
 const SENSIVEL = /senha|token|secret|segredo|apikey|api_key|chave(api|_api)?$|password/i;
@@ -251,7 +257,7 @@ export function comAuditoria(base: PrismaClient) {
               acao,
               modulo,
               entidade: model,
-              entidadeId: id ?? null,
+              entidadeId: id != null ? String(id) : null,
               clienteId: clienteDe(model, registro),
               descricao: `${nomeModelo}${nome ? ` "${nome}"` : ""} alterado(a): ${lista}${Object.keys(d.depois).length > 6 ? "…" : ""}`,
               antes: d.antes as Prisma.InputJsonValue,
@@ -262,7 +268,7 @@ export function comAuditoria(base: PrismaClient) {
               acao,
               modulo,
               entidade: model,
-              entidadeId: id ?? null,
+              entidadeId: id != null ? String(id) : null,
               clienteId: clienteDe(model, registro),
               descricao: `${nomeModelo}${nome ? ` "${nome}"` : ""} ${VERBO[acao]}`,
               antes: acao === "excluir" ? (campos(antes) as Prisma.InputJsonValue) : undefined,
