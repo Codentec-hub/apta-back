@@ -53,3 +53,9 @@ export function agoraPorExtenso(agora = new Date()): string {
   const data = agora.toLocaleDateString("pt-BR", { timeZone: FUSO, weekday: "long", day: "numeric", month: "long", year: "numeric" });
   return `${data}, ${hhmm(minutosLocais(agora))} (horário de Brasília), data ISO ${diaLocal(agora)}`;
 }
+
+/** "05/12" no fuso local (validade de campanha, prazos curtos). */
+export function dataCurta(d: Date): string {
+  const dia = diaLocal(d);
+  return `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+}

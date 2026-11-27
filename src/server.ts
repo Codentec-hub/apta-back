@@ -43,6 +43,7 @@ import { whatsappWebhookRouter } from "./routes/whatsapp-webhook.js";
 import { leadsRouter } from "./routes/leads.js";
 import { agendaRouter } from "./routes/agenda.js";
 import { configuracaoLeadsRouter } from "./routes/configuracao-leads.js";
+import { leadsImportacaoRouter } from "./routes/leads-importacao.js";
 import { agendarDisparoLeads } from "./leads/disparo.js";
 
 const app = express();
@@ -51,6 +52,8 @@ app.set("trust proxy", 1);
 
 // Expõe o nome do arquivo nos downloads (XML/DANFE/relatórios da SIEG).
 app.use(cors({ exposedHeaders: ["Content-Disposition"] }));
+// Planilha de leads (centenas de linhas) passa do limite padrão de 100 KB.
+app.use("/importacoes-leads", express.json({ limit: "5mb" }));
 app.use(express.json());
 
 app.use(healthRouter);
@@ -101,6 +104,7 @@ app.use(consultaCnpjRouter);
 app.use(leadsRouter);
 app.use(agendaRouter);
 app.use(configuracaoLeadsRouter);
+app.use(leadsImportacaoRouter);
 
 // Rede de segurança: qualquer erro não tratado numa rota cai aqui em vez de
 // derrubar o processo (evita que um erro do Prisma, por exemplo, tire a API

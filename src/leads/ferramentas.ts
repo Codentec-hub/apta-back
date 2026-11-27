@@ -6,6 +6,7 @@ import type { Agendamento, Lead } from "@prisma/client";
 import { prisma } from "../prisma.js";
 import { CAMPOS_PERFIL, camposFaltando, perfilCompleto, perfilDe, rotuloDoCampo } from "./campos.js";
 import { ConflitoAgenda, descreverHorario, espalhar, horariosLivres, preReservar } from "./agenda.js";
+import { contextoDaCampanha } from "./campanha.js";
 import { configLeads } from "./config.js";
 import { cnpjDoTexto, formatarCnpj, verificarDuplicidade } from "./duplicidade.js";
 import { avisarEquipe, encerrarLead, passarParaHumano } from "./leads.js";
@@ -91,9 +92,12 @@ export async function contextoDoLead(lead: Lead): Promise<string> {
   const ativo = await agendamentoAtivo(lead.id);
   const respostas = Object.entries(perfil).map(([k, v]) => `- ${rotuloDoCampo(k)}: ${v}`);
 
+  const campanha = lead.campanhaId ? await prisma.campanhaLead.findUnique({ where: { id: lead.campanhaId } }) : null;
+
   const linhas = [
     `AGORA: ${agoraPorExtenso()}.`,
     `CONTATO: lead comercial "${lead.nome}", passado por ${config.nomeIndicador}${lead.origem ? ` (origem: ${lead.origem})` : ""}. Você já mandou a primeira mensagem (ou ele chamou primeiro).`,
+    ...(campanha ? contextoDaCampanha(campanha, lead) : []),
     lead.observacoes ? `OBSERVAÇÕES DE QUEM CADASTROU: ${lead.observacoes}` : "",
     lead.qualificacao ? `QUALIFICAÇÃO: ${lead.qualificacao}` : "",
     lead.cnpj ? `CNPJ INFORMADO: ${formatarCnpj(lead.cnpj)}` : "",
@@ -114,7 +118,9 @@ export async function contextoDoLead(lead: Lead): Promise<string> {
     "REGRAS QUE NUNCA MUDAM:",
     "- Nunca diga que o horário está CONFIRMADO ou garantido antes da equipe confirmar. Diga 'reservado' e que a equipe confirma em breve.",
     "- Só ofereça horários que vieram de consultar_horarios. Se reservar_horario der erro, peça desculpas e ofereça outros.",
-    "- Não mande links, não informe preços e não prometa resultados.",
+    campanha?.condicao
+      ? "- Não mande links e não prometa resultados. Fora a condição da campanha (do jeito que está escrita acima), não informe preços: a proposta completa é com a equipe."
+      : "- Não mande links, não informe preços e não prometa resultados.",
     "- Não diga que é uma pessoa; se perguntarem, diga que é o assistente virtual da Apta.",
     "- Se a pessoa não for o público, use encerrar_fora_do_perfil; se não tiver interesse, use lead_sem_interesse.",
   ];

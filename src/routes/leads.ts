@@ -24,6 +24,7 @@ const STATUS = Object.keys(STATUS_ROTULO) as StatusLead[];
 
 const leadInclude = {
   cadastradoPor: { select: { id: true, nome: true } },
+  campanha: { select: { id: true, nome: true } },
   conversa: { select: { id: true, modo: true, ultimaMensagemEm: true, ultimaMensagemTexto: true, naoLidas: true } },
   agendamentos: {
     where: { status: { in: ["PRE_RESERVADO", "CONFIRMADO"] } },

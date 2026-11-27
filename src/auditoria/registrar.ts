@@ -40,6 +40,7 @@ export const MODULO_DO_MODELO: Record<string, string> = {
   DisponibilidadeAgenda: "agenda",
   BloqueioAgenda: "agenda",
   ConfiguracaoLeads: "configurações",
+  CampanhaLead: "leads",
 };
 
 const NOME_DO_MODELO: Record<string, string> = {
@@ -77,6 +78,7 @@ const NOME_DO_MODELO: Record<string, string> = {
   DisponibilidadeAgenda: "Horário de atendimento",
   BloqueioAgenda: "Bloqueio da agenda",
   ConfiguracaoLeads: "Configuração de leads",
+  CampanhaLead: "Campanha de leads",
 };
 
 const SENSIVEL = /senha|token|secret|segredo|apikey|api_key|chave(api|_api)?$|password/i;

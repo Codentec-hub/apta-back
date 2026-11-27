@@ -8,6 +8,7 @@ import type { NovaNotificacao } from "../notificacoes/notificar.js";
 import { prisma } from "../prisma.js";
 import { chaveTelefone } from "../whatsapp/telefone.js";
 import { perfilCompleto, perfilDe, primeiroNome } from "./campos.js";
+import { textoInicialDaCampanha, valoresDaCampanha } from "./campanha.js";
 import { LEMBRETE_PADRAO, agenteDosLeads, configLeads, mensagensIniciais, preencher, sortear } from "./config.js";
 
 export const STATUS_ROTULO: Record<StatusLead, string> = {
@@ -111,10 +112,14 @@ export async function enviarPrimeiraMensagem(leadDaFila: Lead): Promise<boolean>
   const config = await configLeads();
   const { conversa, agente } = await conversaDoLead(lead);
   await registrarSistema(conversa.id, `Lead enviado ao ${agente.nome}: primeira mensagem automática.`);
-  const texto = preencher(sortear(mensagensIniciais(config)), {
+  // Lead de campanha (base antiga): texto do grupo dele, com a condição especial.
+  const campanha = lead.campanhaId ? await prisma.campanhaLead.findUnique({ where: { id: lead.campanhaId } }) : null;
+  const modelo = campanha ? textoInicialDaCampanha(campanha, lead.segmento) : sortear(mensagensIniciais(config));
+  const texto = preencher(modelo, {
     nome: lead.nome,
     primeiroNome: primeiroNome(lead.nome),
     indicador: config.nomeIndicador,
+    ...(campanha ? valoresDaCampanha(campanha) : {}),
   });
   const mensagem = await enviarMensagem({ conversaId: conversa.id, texto, autor: "AUTOMACAO", agenteId: agente.id });
   if (mensagem.status === "FALHA") {

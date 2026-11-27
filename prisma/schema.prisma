@@ -79,6 +79,8 @@ model Usuario {
   notificacoes            Notificacao[]
   preferenciasNotificacao PreferenciaNotificacao[]
   leadsCadastrados        Lead[]
+  importacoesLeads        ImportacaoLead[]         @relation("ImportadoPor")
+  reversoesLeads          ImportacaoLead[]         @relation("RevertidoPor")
   agendamentosConfirmados Agendamento[]            @relation("ConfirmadoPor")
   disponibilidadesAgenda  DisponibilidadeAgenda[]
 
@@ -1107,10 +1109,73 @@ model Lead {
 
   agendamentos Agendamento[]
 
+  // Lead que veio de planilha (reativação de base antiga): a importação
+  // permite desfazer; a campanha define a 1ª mensagem e a condição especial.
+  importacaoId String?         @map("importacao_id")
+  importacao   ImportacaoLead? @relation(fields: [importacaoId], references: [id], onDelete: SetNull)
+  campanhaId   String?         @map("campanha_id")
+  campanha     CampanhaLead?   @relation(fields: [campanhaId], references: [id], onDelete: SetNull)
+  // Grupo da campanha (ver leads/campanha.ts): negociando, preco,
+  // trocar_contabilidade, abrir_empresa, outros.
+  segmento     String?
+
   @@index([status])
   @@index([naFilaEm])
   @@index([cnpj])
+  @@index([importacaoId])
+  @@index([campanhaId])
   @@map("leads")
+}
+
+// Campanha de reativação: textos da 1ª mensagem por grupo e a condição
+// especial que o assistente pode citar na conversa.
+model CampanhaLead {
+  id        String    @id @default(uuid())
+  nome      String
+  // Ex.: "3 meses com 50% de desconto na mensalidade".
+  condicao  String?
+  validaAte DateTime? @map("valida_ate")
+  // { segmento: texto } — vazio usa o texto padrão do grupo.
+  mensagens Json?
+  // Orientação extra ao assistente nas conversas desta campanha.
+  instrucoes String?
+  ativa     Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  leads       Lead[]
+  importacoes ImportacaoLead[]
+
+  @@map("campanhas_lead")
+}
+
+// Uma importação de planilha. Reverter apaga os leads dela que ainda não
+// foram chamados (mensagem enviada não tem volta).
+model ImportacaoLead {
+  id            String    @id @default(uuid())
+  arquivo       String
+  totalLinhas   Int       @map("total_linhas")
+  importados    Int
+  ignorados     Int
+  // [{ linha, nome, motivo }] das linhas que ficaram de fora.
+  resumo        Json?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  revertidaEm   DateTime? @map("revertida_em")
+  // Quantos saíram e quantos ficaram (já chamados) ao reverter.
+  removidos     Int?
+  mantidos      Int?
+
+  importadoPorId String?       @map("importado_por_id")
+  importadoPor   Usuario?      @relation("ImportadoPor", fields: [importadoPorId], references: [id], onDelete: SetNull)
+  revertidaPorId String?       @map("revertida_por_id")
+  revertidaPor   Usuario?      @relation("RevertidoPor", fields: [revertidaPorId], references: [id], onDelete: SetNull)
+  campanhaId     String?       @map("campanha_id")
+  campanha       CampanhaLead? @relation(fields: [campanhaId], references: [id], onDelete: SetNull)
+
+  leads Lead[]
+
+  @@index([createdAt])
+  @@map("importacoes_lead")
 }
 
 // Grade semanal de atendimento (ex.: seg 09:00–12:00, reuniões de 30 min).
